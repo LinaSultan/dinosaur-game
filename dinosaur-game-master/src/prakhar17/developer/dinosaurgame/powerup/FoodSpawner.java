@@ -1,42 +1,67 @@
-package prakhar17.developer.dinosaurgame.powerup;
 
-import prakhar17.developer.dinosaurgame.utils.GameConstants;
+package prakhar17.developer.dinosaurgame.powerup;
 
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.util.Random;
+import prakhar17.developer.dinosaurgame.utils.GameConstants;
 
-/** Facade subsystem: creates food from time to time and moves it across the screen. */
+/** Creates food from time to time and moves it across the screen. */
 public class FoodSpawner implements GameConstants {
 
-    private static final int FOOD_Y = GROUND + 60;   // the food is on the ground: the dinosaur touches it while running
+    private static final int FOOD_Y = GROUND + 60;
 
     private final Random random = new Random();
-    private Food food;                                // only one food on the screen at a time
-    private int framesToWait = 15 + random.nextInt(25);
+
+    private Food food;
+
+    // Default values: Normal difficulty
+    private int minFramesToWait = 15;
+    private int maxFramesToWait = 39;
+
+    private int framesToWait;
+
+    public FoodSpawner() {
+        resetSpawnTimer();
+    }
+
+    // Configure how often food appears
+    public void setSpawnInterval(int minFrames, int maxFrames) {
+        if (minFrames < 1 || maxFrames < minFrames) {
+            throw new IllegalArgumentException("Invalid food spawn interval");
+        }
+
+        minFramesToWait = minFrames;
+        maxFramesToWait = maxFrames;
+
+        resetSpawnTimer();
+    }
 
     // Called every frame
     public void update(int speed) {
         if (food == null) {
             framesToWait--;
+
             if (framesToWait <= 0) {
                 createFood();
             }
         } else {
             food.move(speed);
+
             if (food.isOffScreen()) {
                 removeFood();
             }
         }
     }
 
-    // If the player touches the food: remove it and return it. Otherwise return null.
+    // If the player touches the food, remove it and return it
     public Food takeIfTouching(Rectangle playerBounds) {
         if (food != null && food.getBounds().intersects(playerBounds)) {
             Food taken = food;
             removeFood();
             return taken;
         }
+
         return null;
     }
 
@@ -47,7 +72,8 @@ public class FoodSpawner implements GameConstants {
     }
 
     public void reset() {
-        removeFood();
+        food = null;
+        resetSpawnTimer();
     }
 
     private void createFood() {
@@ -57,6 +83,11 @@ public class FoodSpawner implements GameConstants {
 
     private void removeFood() {
         food = null;
-        framesToWait = 15 + random.nextInt(25);
+        resetSpawnTimer();
+    }
+
+    private void resetSpawnTimer() {
+        framesToWait = minFramesToWait
+                + random.nextInt(maxFramesToWait - minFramesToWait + 1);
     }
 }
